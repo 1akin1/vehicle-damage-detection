@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vehicle Damage Detection</title>
+<style>
+  :root { --fg: #1f2328; --muted: #656d76; --line: #d0d7de; --accent: #0969da; }
+  body { font: 15px/1.5 system-ui, sans-serif; color: var(--fg); max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; margin-bottom: .2rem; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  form { display: flex; gap: .8rem; align-items: center; margin: 1.2rem 0; flex-wrap: wrap; }
+  button { background: var(--accent); color: white; border: 0; border-radius: 6px; padding: .5rem 1rem; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  #result { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.2rem; }
+  #result img { width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--line); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .error { color: #cf222e; }
+  @media (max-width: 700px) { #result { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>Vehicle Damage Detection</h1>
+<p class="muted">Portfolio project. Detects dents, scratches, cracks, shattered glass, broken lamps and flat tyres.
+  Results are assistive only and can be wrong.</p>
+
+<form id="form">
+  <input type="file" id="file" accept="image/jpeg,image/png,image/webp" required>
+  <button id="go" type="submit">Detect damage</button>
+  <span id="status" class="muted"></span>
+</form>
+
+<div id="result" hidden>
+  <img id="annotated" alt="Photo with detected damage outlined">
+  <div>
+    <h2 style="font-size:1rem">Detections</h2>
+    <table><thead><tr><th>Type</th><th class="num">Confidence</th></tr></thead><tbody id="rows"></tbody></table>
+    <p id="disclaimer" class="muted"></p>
+  </div>
+</div>
+
+<script>
+const form = document.getElementById("form"), go = document.getElementById("go"),
+      status = document.getElementById("status");
+
+async function post(path, file) {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch(path, { method: "POST", body });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || res.statusText);
+  }
+  return res;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const file = document.getElementById("file").files[0];
+  if (!file) return;
+  go.disabled = true; status.textContent = "Analysing…"; status.className = "muted";
+  try {
+    const [json, img] = await Promise.all([post("/detect", file).then(r => r.json()),
+                                           post("/detect/image", file).then(r => r.blob())]);
+    document.getElementById("annotated").src = URL.createObjectURL(img);
+    const rows = document.getElementById("rows");
+    rows.replaceChildren(...(json.detections.length ? json.detections.map(d => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td></td><td class="num">${(d.confidence * 100).toFixed(0)}%</td>`;
+      tr.firstChild.textContent = d.label;  // textContent: never inject model output as HTML
+      return tr;
+    }) : [Object.assign(document.createElement("tr"), { innerHTML: "<td colspan=2>No damage detected</td>" })]));
+    document.getElementById("disclaimer").textContent = json.disclaimer;
+    document.getElementById("result").hidden = false;
+    status.textContent = `${json.detections.length} detection(s)`;
+  } catch (err) {
+    status.textContent = err.message; status.className = "error";
+  } finally {
+    go.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
