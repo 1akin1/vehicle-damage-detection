@@ -1,0 +1,63 @@
+"""Fine-tune a COCO-pretrained YOLO model on the converted dataset.
+
+Settings are kept here (not only in the notebook) so that a run can be reproduced exactly.
+
+Usage (needs a GPU in practice; see notebooks/train_colab.ipynb):
+    python -m damage_detect.train --data data/cardd_yolo/data.yaml --model yolo11s.pt --epochs 100
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+# Augmentation choices for damage photos:
+# - fliplr: a dent on the left door looks like a dent on the right door -> on.
+# - flipud: cars are never upside down in inspection photos -> off.
+# - hsv: lighting and paint colour vary a lot between photos -> moderate.
+# - mosaic: helps with small damage (scratches); switched off for the last epochs so the model
+#   also sees whole, unmixed photos like the ones users upload.
+TRAIN_DEFAULTS = dict(
+    imgsz=640,
+    batch=16,
+    patience=20,       # stop when validation mAP has not improved for 20 epochs
+    seed=0,
+    deterministic=True,
+    fliplr=0.5,
+    flipud=0.0,
+    hsv_h=0.015,
+    hsv_s=0.5,
+    hsv_v=0.4,
+    degrees=5.0,
+    mosaic=1.0,
+    close_mosaic=10,
+    plots=True,
+)
+
+
+def main(argv: list[str] | None = None) -> None:  # pragma: no cover - needs a GPU and the dataset
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--data", type=Path, required=True, help="data.yaml written by coco_to_yolo")
+    parser.add_argument("--model", default="yolo11s.pt", help="pretrained starting point")
+    parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--batch", type=int, default=TRAIN_DEFAULTS["batch"])
+    parser.add_argument("--project", default="runs")
+    parser.add_argument("--name", default="cardd")
+    args = parser.parse_args(argv)
+
+    from ultralytics import YOLO
+
+    model = YOLO(args.model)
+    settings = dict(TRAIN_DEFAULTS, batch=args.batch)
+    model.train(data=str(args.data), epochs=args.epochs, project=args.project, name=args.name, **settings)
+    # Final, untouched numbers come from the test split, which played no part in training
+    # or in choosing the best epoch (that used the validation split).
+    best = YOLO(Path(model.trainer.save_dir) / "weights" / "best.pt")
+    metrics = best.val(data=str(args.data), split="test", project=args.project, name=f"{args.name}_test")
+    print(f"test mAP50 {metrics.box.map50:.3f}  mAP50-95 {metrics.box.map:.3f}")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()
