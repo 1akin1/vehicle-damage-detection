@@ -9,3 +9,4 @@ weights/
 *.pt
 !tests/**
 *.egg-info/
+*.log

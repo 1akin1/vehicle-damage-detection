@@ -43,20 +43,32 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover - needs a G
     parser.add_argument("--model", default="yolo11s.pt", help="pretrained starting point")
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--batch", type=int, default=TRAIN_DEFAULTS["batch"])
+    parser.add_argument("--patience", type=int, default=TRAIN_DEFAULTS["patience"])
+    parser.add_argument("--freeze", type=int, default=0,
+                        help="freeze the first N layers (10 = backbone); helps on very small datasets")
     parser.add_argument("--project", default="runs")
     parser.add_argument("--name", default="cardd")
+    parser.add_argument("--test-split", default="test",
+                        help="split for the final evaluation; 'none' if there is no labelled test split")
     args = parser.parse_args(argv)
 
     from ultralytics import YOLO
 
     model = YOLO(args.model)
-    settings = dict(TRAIN_DEFAULTS, batch=args.batch)
-    model.train(data=str(args.data), epochs=args.epochs, project=args.project, name=args.name, **settings)
+    settings = dict(TRAIN_DEFAULTS, batch=args.batch, patience=args.patience, freeze=args.freeze or None)
+    # Absolute project path: a relative one is nested under runs/detect/ by Ultralytics.
+    project = str(Path(args.project).resolve())
+    model.train(data=str(args.data), epochs=args.epochs, project=project, name=args.name, exist_ok=True,
+                **settings)
     # Final, untouched numbers come from the test split, which played no part in training
     # or in choosing the best epoch (that used the validation split).
+    if args.test_split == "none":
+        print("no test split: the validation numbers above also chose the best epoch, so they are optimistic")
+        return
     best = YOLO(Path(model.trainer.save_dir) / "weights" / "best.pt")
-    metrics = best.val(data=str(args.data), split="test", project=args.project, name=f"{args.name}_test")
-    print(f"test mAP50 {metrics.box.map50:.3f}  mAP50-95 {metrics.box.map:.3f}")
+    metrics = best.val(data=str(args.data), split=args.test_split, project=project,
+                       name=f"{args.name}_test")
+    print(f"{args.test_split} mAP50 {metrics.box.map50:.3f}  mAP50-95 {metrics.box.map:.3f}")
 
 
 if __name__ == "__main__":  # pragma: no cover
