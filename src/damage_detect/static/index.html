@@ -71,7 +71,7 @@ form.addEventListener("submit", async (e) => {
       tr.innerHTML = `<td></td><td class="num">${(d.confidence * 100).toFixed(0)}%</td>`;
       tr.firstChild.textContent = d.label;  // textContent: never inject model output as HTML
       return tr;
-    }) : [Object.assign(document.createElement("tr"), { innerHTML: "<td colspan=2>No damage detected</td>" })]));
+    }) : [Object.assign(document.createElement("tr"), { innerHTML: "<td colspan=2>The model found no damage. It can miss damage, especially in photos of the whole car. Try a close-up.</td>" })]));
     document.getElementById("disclaimer").textContent = json.disclaimer;
     document.getElementById("result").hidden = false;
     status.textContent = `${json.detections.length} detection(s)`;
