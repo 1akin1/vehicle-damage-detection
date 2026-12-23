@@ -7,6 +7,7 @@ be swapped (another architecture, ONNX runtime) without touching the rest.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -37,6 +38,7 @@ class YoloDetector:
 
     def __init__(self, weights: str | Path, conf: float = 0.25, iou: float = 0.5,
                  imgsz: int = 640, device: str | None = None) -> None:
+        os.environ.setdefault("YOLO_AUTOINSTALL", "false")  # a server must not pip-install by itself
         try:
             from ultralytics import YOLO  # imported here: optional, heavy dependency
         except ImportError as e:  # pragma: no cover - depends on the environment

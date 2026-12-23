@@ -120,3 +120,13 @@ def test_without_a_model_detect_answers_503():
     r = upload(client, "/detect", image_bytes())
     assert r.status_code == 503
     assert "DAMAGE_WEIGHTS" in r.json()["detail"]
+
+
+def test_bad_upload_does_not_use_a_patched_image_open(client, monkeypatch):
+    # Ultralytics patches Image.open to install a package when a file is unreadable.
+    def patched(*args, **kwargs):
+        raise AssertionError("patched Image.open was called")
+
+    monkeypatch.setattr(Image, "open", patched)
+    r = client.post("/detect", files={"file": ("x.jpg", b"not an image", "image/jpeg")})
+    assert r.status_code == 415

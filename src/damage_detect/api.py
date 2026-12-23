@@ -24,6 +24,11 @@ from .report import annotate, summarize
 
 log = logging.getLogger(__name__)
 
+# Ultralytics replaces Image.open with a version that pip-installs a HEIC plugin when a file is not
+# readable. A visitor's upload must never start an installation, so keep Pillow's own function
+# (this module is imported before Ultralytics, which is only loaded together with the model).
+_open_image = Image.open
+
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 40_000_000  # a decompression bomb is a small file that expands to a huge image
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -38,12 +43,12 @@ def load_image(data: bytes) -> Image.Image:
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, f"file larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB")
     try:
-        with Image.open(io.BytesIO(data)) as probe:
+        with _open_image(io.BytesIO(data)) as probe:
             fmt = probe.format
             if probe.width * probe.height > MAX_PIXELS:
                 raise HTTPException(413, "image has too many pixels")
             probe.verify()  # catches truncated/corrupt files before full decoding
-        image = Image.open(io.BytesIO(data))
+        image = _open_image(io.BytesIO(data))
         image.load()
     except (UnidentifiedImageError, OSError, SyntaxError) as e:
         raise HTTPException(415, "not a readable image") from e
