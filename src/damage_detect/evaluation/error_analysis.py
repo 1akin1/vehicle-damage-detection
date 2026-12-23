@@ -5,7 +5,7 @@ Writes <out>/error_analysis.md (per-class precision/recall, confusions, worst im
 can be looked at, not just counted.
 
 Usage:
-    python -m damage_detect.evaluation.error_analysis --data data/cardd_yolo --split test \
+    python -m damage_detect.evaluation.error_analysis --data data/vehide_yolo --split test \
         --weights weights/best.pt --out docs/eval
 """
 

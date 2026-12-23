@@ -1,13 +1,13 @@
 # Vehicle Damage Detection
 
-Upload a photo of a car and get its visible damage located and classified: **dent, scratch,
-crack, glass shatter, lamp broken, tire flat**. A YOLO object detector fine-tuned on the public
-CarDD dataset, served by a small FastAPI web app with an upload page.
+Upload a photo of a car and get its visible damage located and classified: **scratch, dent,
+tear, puncture, broken lamp, shattered glass, missing part**. A YOLO object detector fine-tuned on the
+public VehiDE dataset, served by a small FastAPI web app with an upload page.
 
 > **Honesty note.** This is an independent **portfolio project**, not a product of any company.
 > The model is an **assistive tool**: it misses damage and reports false damage, and its output
-> is not an inspection or insurance decision. CarDD is licensed for **non-commercial research**
-> only; its images are not included in this repository.
+> is not an inspection or insurance decision. VehiDE is for **non-commercial research
+> and education** only; its images and annotations are not included in this repository.
 
 ## Results
 
@@ -65,24 +65,41 @@ drawing and evaluation code only depend on a small `Detector` interface, and tes
 
 ## Training
 
-Done in Google Colab (free T4 GPU), with [notebooks/train_colab.ipynb](notebooks/train_colab.ipynb):
+Dataset: [VehiDE v2](https://www.kaggle.com/datasets/hendrichscullen/vehide-dataset-automatic-vehicle-damage-detection),
+13,622 photos with 35,487 annotated damages. Unzip it into `data/`, then:
 
-1. Request CarDD at https://cardd-ustc.github.io and put `CarDD_release.zip` in Google Drive.
-2. The notebook converts the COCO annotations to YOLO format
-   (`damage_detect.dataset.coco_to_yolo`), fine-tunes YOLO11s (`damage_detect.train`),
-   evaluates on the held-out test split and runs the error analysis.
-3. Download `best.pt` into `weights/` and the report into `docs/eval/`.
+```powershell
+python -m damage_detect.dataset.prepare_vehide --src data --out data/vehide_yolo
+# quick trial on 3,000 training images:
+python -m damage_detect.train --data data/vehide_yolo/data_small.yaml --batch 2 --workers 2 --epochs 30 --name trial --test-split none
+```
+
+| Split | Images | Damages |
+|---|---:|---:|
+| train | 10,898 | 28,483 |
+| val | 1,362 | 3,472 |
+| test | 1,362 | 3,532 |
+
+The full training runs in Google Colab with [notebooks/train_colab.ipynb](notebooks/train_colab.ipynb),
+which also evaluates on the test split and runs the error analysis. Afterwards, download `best.pt`
+into `weights/` and the report into `docs/eval/`. The example photos in `docs/eval/worst/` are
+git-ignored: they are dataset images and can show licence plates.
 
 ## Design decisions ("why?")
 
 - **Object detection, not classification.** "This car is damaged" is not useful to an inspector;
   *where* and *what* is. Boxes also make wrong answers visible, which builds (or rightly breaks) trust.
-- **Transfer learning from COCO.** 4,000 images are far too few to learn vision from scratch;
+- **Transfer learning from COCO.** About 11,000 training images are too few to learn vision from scratch;
   a pretrained model already knows edges, reflections and car shapes.
-- **YOLO11s.** The small variant: trains in about an hour on a free GPU and answers in well
-  under a second on CPU. Bigger variants are a one-word change in `train.py`.
+- **YOLO11s.** The small variant: a compromise between accuracy and being trainable on a free GPU. Bigger variants are a one-word change in `train.py`.
 - **Three splits, test used once.** The best epoch is chosen on validation; reported numbers come
   from the test split, otherwise they would be optimistically biased.
+- **Own split instead of the dataset's.** VehiDE's train/val split assigns photos one by one, so
+  photos of the same dent taken seconds apart land on both sides (about two thirds of the timestamped
+  val photos were within 10 seconds of a chain of photos that includes train). The model would be graded
+  on cars it has seen. `prepare_vehide.py` groups photos into series by the time in the file name
+  (a new series after a 5-minute pause) and splits whole series. Scores are therefore not comparable
+  with papers that use the original split.
 - **Augmentation matched to the domain.** Horizontal flips yes (a left door looks like a right
   door), vertical flips no (cars are never upside down), moderate colour jitter for lighting
   and paint. See `TRAIN_DEFAULTS` in `src/damage_detect/train.py`.
@@ -100,7 +117,8 @@ Done in Google Colab (free T4 GPU), with [notebooks/train_colab.ipynb](notebooks
 
 ```
 src/damage_detect/
-  dataset/coco_to_yolo.py      CarDD (COCO JSON) → YOLO labels + data.yaml, with box clipping
+  dataset/coco_to_yolo.py      COCO JSON → YOLO labels + data.yaml, with box clipping
+  dataset/prepare_vehide.py    VehiDE: merge, group photos into series, split without leakage
   model.py                     Detector interface + YOLO implementation
   report.py                    annotated image, per-type summary
   api.py, static/index.html    web API and upload page
@@ -112,9 +130,20 @@ tests/                         pytest, no GPU or model needed
 
 ## Known limitations
 
-- CarDD photos are mostly close-ups from the internet: performance on full-car inspection-lane
-  photos, at night or in rain, is unknown and likely lower.
+- Every VehiDE photo contains damage. The model never saw an undamaged car, so false alarms on
+  clean cars are likely and the test split cannot measure them.
+- Many VehiDE photos are close-ups taken for insurance claims, some with damage circled in marker pen:
+  the model may partly rely on the marks. Performance on full-car inspection-lane photos is unknown.
+- Series are inferred from timestamps. The same car photographed again much later could still be in
+  two splits; photos without a timestamp are only used for training.
+- Classes are unbalanced: about 40% of the annotations are scratches.
 - Boxes, not masks: area % is the area of boxes, an overestimate for thin scratches.
 - No severity estimate and no car-part localisation (which panel is damaged).
 - Confidence scores are not calibrated probabilities.
-- Non-commercial dataset licence: the trained weights inherit that restriction.
+- Non-commercial dataset terms: treat the trained weights as non-commercial too.
+
+## Dataset citation
+
+Huynh et al., "VehiDE Dataset: New dataset for Automatic vehicle damage detection in Car insurance",
+KSE 2023, [doi:10.1109/KSE59128.2023.10299490](https://doi.org/10.1109/KSE59128.2023.10299490).
+Annotations: CC BY-NC 4.0.

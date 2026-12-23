@@ -2,7 +2,7 @@ import pytest
 
 from damage_detect.model import Detection
 
-NAMES = ["dent", "scratch", "crack", "glass shatter", "lamp broken", "tire flat"]
+NAMES = ["dent", "scratch", "tear", "shattered glass", "broken lamp", "missing part"]
 
 
 class FakeDetector:

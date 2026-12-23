@@ -1,4 +1,4 @@
-"""Convert COCO-format annotations (as shipped by CarDD) to the YOLO training layout.
+"""Convert COCO-format annotations to the YOLO training layout.
 
 COCO: one JSON per split; each box is [x_min, y_min, width, height] in pixels.
 YOLO: one .txt per image; each line is "class cx cy w h", all normalized to 0..1,
@@ -10,10 +10,11 @@ Output:
     <out>/data.yaml                  (what Ultralytics needs to train)
 
 Usage:
-    python -m damage_detect.dataset.coco_to_yolo --out data/cardd_yolo \
-        --split train CarDD_COCO/annotations/instances_train2017.json CarDD_COCO/train2017 \
-        --split val   CarDD_COCO/annotations/instances_val2017.json   CarDD_COCO/val2017 \
-        --split test  CarDD_COCO/annotations/instances_test2017.json  CarDD_COCO/test2017
+    python -m damage_detect.dataset.coco_to_yolo --out data/my_yolo \
+        --split train my_coco/train.json my_coco/train_images \
+        --split val   my_coco/val.json   my_coco/val_images
+
+For VehiDE use prepare_vehide.py, which also makes a leak-free split.
 """
 
 from __future__ import annotations
