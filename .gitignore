@@ -5,8 +5,12 @@ __pycache__/
 .ruff_cache/
 data/
 runs/
+# dataset photos: not ours to redistribute, and licence plates are visible
+docs/eval/worst/
 weights/
 *.pt
 !tests/**
+# again, because the line above un-ignores them
+tests/**/__pycache__/
 *.egg-info/
 *.log
