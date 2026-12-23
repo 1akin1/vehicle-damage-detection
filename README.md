@@ -10,6 +10,7 @@ public VehiDE dataset, served by a small FastAPI web app with an upload page.
 > and education** only; its images and annotations are not included in this repository.
 
 ## Results
+<img width="1055" height="711" alt="Screenshot 2026-12-23 203819" src="https://github.com/user-attachments/assets/7020a8d1-2c3c-4580-9767-38dd6596c5b4" />
 
 > Training has not been run yet. This section is filled in from `docs/eval/` after training
 > (see [Training](#training)); no numbers are shown until they come from a real run.
