@@ -37,7 +37,7 @@ class YoloDetector:
     """Ultralytics YOLO model loaded from a trained weights file (best.pt)."""
 
     def __init__(self, weights: str | Path, conf: float = 0.25, iou: float = 0.5,
-                 imgsz: int = 640, device: str | None = None) -> None:
+                 imgsz: int | None = None, device: str | None = None) -> None:
         os.environ.setdefault("YOLO_AUTOINSTALL", "false")  # a server must not pip-install by itself
         try:
             from ultralytics import YOLO  # imported here: optional, heavy dependency
@@ -47,7 +47,10 @@ class YoloDetector:
             raise FileNotFoundError(f"weights not found: {weights}")
         self._model = YOLO(str(weights))
         self.names = [self._model.names[i] for i in sorted(self._model.names)]
-        self.conf, self.iou, self.imgsz, self.device = conf, iou, imgsz, device
+        # Default: the size it was trained with, stored in the weights file. A model trained at 960 would
+        # lose the small damage again if photos were shrunk to 640 here.
+        self.imgsz = imgsz or self._model.overrides.get("imgsz", 640)
+        self.conf, self.iou, self.device = conf, iou, device
 
     def predict(self, image: Image.Image) -> list[Detection]:  # pragma: no cover - needs weights
         result = self._model.predict(image.convert("RGB"), conf=self.conf, iou=self.iou, imgsz=self.imgsz,

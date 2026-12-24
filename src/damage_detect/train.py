@@ -43,6 +43,8 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover - needs a G
     parser.add_argument("--model", default="yolo11s.pt", help="pretrained starting point")
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--batch", type=int, default=TRAIN_DEFAULTS["batch"])
+    parser.add_argument("--imgsz", type=int, default=TRAIN_DEFAULTS["imgsz"],
+                        help="larger shows small damage better, but needs more memory and time")
     parser.add_argument("--patience", type=int, default=TRAIN_DEFAULTS["patience"])
     parser.add_argument("--freeze", type=int, default=0,
                         help="freeze the first N layers (10 = backbone); helps on very small datasets")
@@ -59,7 +61,7 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover - needs a G
 
     from ultralytics import YOLO
 
-    settings = dict(TRAIN_DEFAULTS, batch=args.batch, patience=args.patience,
+    settings = dict(TRAIN_DEFAULTS, imgsz=args.imgsz, batch=args.batch, patience=args.patience,
                     workers=args.workers, freeze=args.freeze or None)
     # Absolute project path: a relative one is nested under runs/detect/ by Ultralytics.
     project = str(Path(args.project).resolve())
