@@ -11,17 +11,33 @@ public VehiDE dataset, served by a small FastAPI web app with an upload page.
 
 ## Results
 
-> Training has not been run yet. This section is filled in from `docs/eval/` after training
-> (see [Training](#training)); no numbers are shown until they come from a real run.
+> **Interim baseline, not the final model.** These numbers come from a short local trial: 3,000 of the
+> 10,898 training images, 30 epochs, on a GTX 1650 Ti. The full training on Colab is still to be done
+> and will replace them.
 
-| Metric (test split, never used for training or model selection) | Value |
-|---|---|
-| mAP@0.5 | _pending_ |
-| mAP@0.5:0.95 | _pending_ |
-| Precision / recall at confidence 0.25 | _pending_ |
+| Metric (test split: 1,362 images, 3,532 damages) | Trial model |
+|---|---:|
+| mAP@0.5 | 0.273 |
+| mAP@0.5:0.95 | 0.149 |
+| Precision at confidence 0.25 | 53.8% |
+| Recall at confidence 0.25 | 15.9% |
 
-Per-class precision/recall, the most frequent confusions and the images with the most errors
-are in `docs/eval/error_analysis.md`, written by the error-analysis tool.
+| Class (confidence 0.25, IoU 0.5) | Precision | Recall |
+|---|---:|---:|
+| shattered glass | 72.9% | 52.2% |
+| missing part | 66.8% | 46.7% |
+| puncture | 51.0% | 20.4% |
+| broken lamp | 33.0% | 13.9% |
+| scratch | 54.0% | 10.5% |
+| dent | 45.6% | 8.0% |
+| tear | 34.0% | 7.8% |
+
+The trial model **misses about 84% of the annotated damage**. It does best on shattered glass and
+missing parts, and worst on tears, dents and scratches. Calling damage by the wrong type is rare
+by comparison: most errors are damage that was not found at all.
+
+The most frequent confusions and the images with the most errors are in
+[docs/eval/error_analysis.md](docs/eval/error_analysis.md), written by the error-analysis tool.
 
 ## How it works
 
@@ -92,8 +108,9 @@ git-ignored: they are dataset images and can show licence plates.
 - **Transfer learning from COCO.** About 11,000 training images are too few to learn vision from scratch;
   a pretrained model already knows edges, reflections and car shapes.
 - **YOLO11s.** The small variant: a compromise between accuracy and being trainable on a free GPU. Bigger variants are a one-word change in `train.py`.
-- **Three splits, test used once.** The best epoch is chosen on validation; reported numbers come
-  from the test split, otherwise they would be optimistically biased.
+- **Three splits, test only for reporting.** The best epoch is chosen on validation; reported numbers
+  come from the test split, otherwise they would be optimistically biased. Each trained model is
+  measured on it once, and no setting is changed because of the test result.
 - **Own split instead of the dataset's.** VehiDE's train/val split assigns photos one by one, so
   photos of the same dent taken seconds apart land on both sides (about two thirds of the timestamped
   val photos were within 10 seconds of a chain of photos that includes train). The model would be graded
