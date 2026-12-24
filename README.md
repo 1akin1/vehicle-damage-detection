@@ -12,30 +12,31 @@ public VehiDE dataset, served by a small FastAPI web app with an upload page.
 ## Results
 <img width="1055" height="711" alt="Screenshot 2026-12-23 203819" src="https://github.com/user-attachments/assets/7020a8d1-2c3c-4580-9767-38dd6596c5b4" />
 
-> **Interim baseline, not the final model.** These numbers come from a short local trial: 3,000 of the
-> 10,898 training images, 30 epochs, on a GTX 1650 Ti. The full training on Colab is still to be done
-> and will replace them.
+YOLO11s fine-tuned on all 10,898 training images in Google Colab (T4). The free GPU quota ended the
+run during epoch 62 of 100. The best epoch on the validation split was 55, and the score had been flat since
+about then. An earlier local trial (3,000 images, 30 epochs) is shown for comparison.
 
-| Metric (test split: 1,362 images, 3,532 damages) | Trial model |
-|---|---:|
-| mAP@0.5 | 0.273 |
-| mAP@0.5:0.95 | 0.149 |
-| Precision at confidence 0.25 | 53.8% |
-| Recall at confidence 0.25 | 15.9% |
-
-| Class (confidence 0.25, IoU 0.5) | Precision | Recall |
+| Metric (test split: 1,362 images, 3,532 damages) | Local trial | **Current model** |
 |---|---:|---:|
-| shattered glass | 72.9% | 52.2% |
-| missing part | 66.8% | 46.7% |
-| puncture | 51.0% | 20.4% |
-| broken lamp | 33.0% | 13.9% |
-| scratch | 54.0% | 10.5% |
-| dent | 45.6% | 8.0% |
-| tear | 34.0% | 7.8% |
+| mAP@0.5 | 0.273 | **0.406** |
+| mAP@0.5:0.95 | 0.149 | **0.248** |
+| Precision at confidence 0.25 | 53.8% | **53.5%** |
+| Recall at confidence 0.25 | 15.9% | **29.8%** |
 
-The trial model **misses about 84% of the annotated damage**. It does best on shattered glass and
-missing parts, and worst on tears, dents and scratches. Calling damage by the wrong type is rare
-by comparison: most errors are damage that was not found at all.
+| Class (current model, confidence 0.25, IoU 0.5) | Precision | Recall |
+|---|---:|---:|
+| shattered glass | 75.3% | 67.2% |
+| missing part | 67.2% | 60.2% |
+| broken lamp | 58.1% | 40.9% |
+| puncture | 42.6% | 32.0% |
+| tear | 42.9% | 23.0% |
+| scratch | 50.8% | 22.9% |
+| dent | 47.8% | 20.8% |
+
+It finds almost twice as much damage as the trial at the same precision, but still **misses about 70% of the
+annotated damage**, and about half of what it reports is wrong. It is best at shattered glass and missing
+parts, and weakest at dents, scratches and tears. Calling damage by the wrong type is rare by comparison:
+most errors are damage that was not found at all.
 
 The most frequent confusions and the images with the most errors are in
 [docs/eval/error_analysis.md](docs/eval/error_analysis.md), written by the error-analysis tool.
