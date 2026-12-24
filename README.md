@@ -10,6 +10,7 @@ public VehiDE dataset, served by a small FastAPI web app with an upload page.
 > and education** only; its images and annotations are not included in this repository.
 
 ## Results
+<img width="1055" height="711" alt="Screenshot 2026-12-23 203819" src="https://github.com/user-attachments/assets/7020a8d1-2c3c-4580-9767-38dd6596c5b4" />
 
 > **Interim baseline, not the final model.** These numbers come from a short local trial: 3,000 of the
 > 10,898 training images, 30 epochs, on a GTX 1650 Ti. The full training on Colab is still to be done
